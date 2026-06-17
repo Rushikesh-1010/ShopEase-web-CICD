@@ -1,0 +1,90 @@
+pipeline {
+
+    agent any
+
+    stages {
+
+        stage('Clone ShopEase Code') {
+            steps {
+
+                git branch: 'main',
+                url: 'https://github.com/Rushikesh-1010/ShopEase-web-CICD.git'
+
+            }
+        }
+
+
+        stage('Deploy to Target Server') {
+
+            steps {
+
+                sshagent(['node-pipeline-key-node.js']) {
+
+                    sh '''
+                    ssh ubuntu@172.31.15.141 "
+                    sudo rm -rf /var/www/html/shopease/*
+                    "
+
+                    scp -r * ubuntu@172.31.15.141:/var/www/html/shopease/
+                    '''
+
+                }
+
+            }
+
+        }
+
+
+        stage('Restart Nginx') {
+
+            steps {
+
+                sshagent(['node-pipeline-key-node.js']) {
+
+                    sh '''
+                    ssh ubuntu@172.31.15.141 "
+                    sudo systemctl restart nginx
+                    "
+                    '''
+
+                }
+
+            }
+
+        }
+
+
+        stage('Verify Deployment') {
+
+            steps {
+
+                sshagent(['node-pipeline-key-node.js']) {
+
+                    sh '''
+                    ssh ubuntu@172.31.15.141 "
+                    ls -la /var/www/html/shopease
+                    "
+                    '''
+
+                }
+
+            }
+
+        }
+
+    }
+
+
+    post {
+
+        success {
+            echo "ShopEase Deployment Successful"
+        }
+
+        failure {
+            echo "ShopEase Deployment Failed"
+        }
+
+    }
+
+}
